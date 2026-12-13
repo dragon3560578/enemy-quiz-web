@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股新手小幫手</title>
+<meta name="claude:search" content="給台股新手用的手機小工具，有四個分頁：預算與風險計算、財報燈號體檢、法人與大戶動向、自選股新聞追蹤。輸入股票代號就能一鍵打開公開資料頁面，也能把看不懂的資料貼上請 AI 用白話解釋。藍色地鐵線風格，像一個簡易的看盤助理。">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a5cff">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eef1f6);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#e3e6ec,#262c36);--card:light-dark(#f4f6fa,#161b23);--blue:#0a5cff;--red:#e6261f;--green:#00a05a;--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Figtree",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}a{color:var(--blue)}
+input,select,button,textarea{font:inherit;font-size:16px}
+input,select,textarea{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--blue);color:#fff}
+button.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--blue);color:#fff;padding:22px 0 0}
+header h1{font-size:clamp(30px,7vw,48px);font-weight:900}
+header p{margin:6px 0 14px;opacity:.9}
+.stockbar{display:flex;gap:8px;flex-wrap:wrap;padding-bottom:16px}
+.stockbar input{flex:1 1 180px;border-color:transparent}
+.stockbar .now{align-self:center;font-weight:800;font-family:Figtree,sans-serif}
+nav{display:flex;overflow-x:auto;gap:0;background:var(--bg);border-bottom:6px solid var(--blue);position:sticky;top:0;z-index:5}
+nav a{flex:1 0 auto;text-align:center;padding:12px 14px;text-decoration:none;color:var(--ink);font-weight:700;border-bottom:6px solid transparent;margin-bottom:-6px;min-height:44px}
+nav a i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:middle;border:3px solid currentColor}
+nav a.on{border-bottom-color:var(--c)}
+nav a.on i{background:var(--c);border-color:var(--c)}
+</style>
+<header>
+ <div class="wrap">
+  <h1>台股新手小幫手</h1>
+  <p>先設好股票代號，四個分頁都會跟著用這支股票。</p>
+  <div class="stockbar">
+   <input id="code" list="codes" placeholder="輸入代號或名稱，例如 2330 或 台積電" autocomplete="off">
+   <datalist id="codes"></datalist>
+   <span class="now" id="nowName"></span>
+  </div>
+ </div>
+</header>
+<nav id="tabs">
+ <a href="#budget" style="--c:var(--red)"><i></i>預算風險</a>
+ <a href="#health" style="--c:var(--blue)"><i></i>財報燈號</a>
+ <a href="#money" style="--c:var(--amber)"><i></i>法人大戶</a>
+ <a href="#news" style="--c:var(--green)"><i></i>新聞追蹤</a>
+</nav>
+
+<style>
+main{padding:20px 0 40px}
+section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+label{display:block;font-weight:700;margin-bottom:4px}
+.field{margin-bottom:12px}
+.big{font:800 clamp(34px,8vw,56px)/1 Figtree,sans-serif}
+.result{background:var(--card);border-radius:16px;padding:18px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row b{font-family:Figtree,sans-serif;white-space:nowrap}
+.light{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.g{background:var(--green)}.y{background:var(--amber)}.r{background:var(--red)}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+.links a{display:block;padding:14px;border:2px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);font-weight:700}
+.links a span{display:block;font-weight:400;font-size:14px;color:var(--mute)}
+.h2{font-size:clamp(24px,5vw,32px);font-weight:900;margin:4px 0 12px}
+.ai{margin-top:20px;border-top:6px solid var(--line);padding-top:16px}
+.out{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:14px;margin-top:10px;display:none}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+</style>
+<main class="wrap">
+
+<section id="budget">
+ <h2 class="h2">這筆錢能買多少？最多賠多少？</h2>
+ <div class="grid">
+  <div>
+   <div class="field"><label for="cash">我能拿來投資的總金額（元）</label><input id="cash" type="number" inputmode="decimal" value="100000"></div>
+   <div class="field"><label for="cap">單一支股票最多放幾成（%）</label><input id="cap" type="number" inputmode="decimal" value="20"></div>
+   <div class="field"><label for="price">股價（元）</label><input id="price" type="number" inputmode="decimal" value="100"></div>
+   <div class="field"><label for="stop">跌多少就認賠賣出（%）</label><input id="stop" type="number" inputmode="decimal" value="10"></div>
+   <div class="field"><label for="disc">手續費折扣（例：六折填 0.6，沒折扣填 1）</label><input id="disc" type="number" inputmode="decimal" step="0.05" value="1"></div>
+   <div class="field"><label for="kind">股票種類</label><select id="kind"><option value="0.003">一般股票（賣出稅 0.3%）</option><option value="0.001">ETF（賣出稅 0.1%）</option></select></div>
+  </div>
+  <div class="result">
+   <div class="small">這支股票最多可以買</div>
+   <div class="big" id="bShares">—</div>
+   <div id="bRows"></div>
+   <p id="bVerdict" style="font-weight:700;margin-bottom:0"></p>
+  </div>
+ </div>
+ <p class="small">算法：手續費 0.1425%×折扣（整股最低 20 元，零股以券商公告為準）、賣出另扣證交稅。數字只是試算，以第e行動 App 下單畫面為準。</p>
+</section>
+
+<section id="health">
+ <h2 class="h2">這家公司體質好不好？看燈號</h2>
+ <p>先按下面按鈕打開資料頁，把數字抄進來，燈號會自動亮。</p>
+ <div class="links" id="hLinks"></div>
+ <div class="grid">
+  <div>
+   <div class="field"><label for="eps">近四季每股賺多少（EPS，元）</label><input id="eps" type="number" inputmode="decimal" placeholder="例：38.5"></div>
+   <div class="field"><label for="hp">現在股價（元）</label><input id="hp" type="number" inputmode="decimal" placeholder="例：1000"></div>
+   <div class="field"><label for="rev">營收比去年同期成長多少（%）</label><input id="rev" type="number" inputmode="decimal" placeholder="例：25"></div>
+   <div class="field"><label for="debt">負債比（%）</label><input id="debt" type="number" inputmode="decimal" placeholder="例：35"></div>
+   <div class="field"><label for="div">現金股利（元，一年合計）</label><input id="div" type="number" inputmode="decimal" placeholder="例：18"></div>
+  </div>
+  <div class="result" id="hOut"><p class="small">填入數字後，這裡會出現燈號與白話說明。</p></div>
+ </div>
+ <p class="small">燈號是新手入門的粗略標準，不同產業標準不同（例如銀行負債比本來就高），不構成買賣建議。</p>
+</section>
+
+<section id="money">
+ <h2 class="h2">大錢最近在買還是在賣？</h2>
+ <div class="links" id="mLinks"></div>
+ <div class="result">
+  <h3 style="margin-bottom:8px">怎麼看（白話版）</h3>
+  <div class="row"><span>外資</span><span>國外大型基金，資金最多，連續買超通常代表看好</span></div>
+  <div class="row"><span>投信</span><span>國內基金公司，常在季底前集中買進</span></div>
+  <div class="row"><span>自營商</span><span>券商自己的錢，進出快，參考價值較低</span></div>
+  <div class="row"><span>大戶持股</span><span>集保「千張大戶」比例每週上升，表示籌碼往大戶集中</span></div>
+  <p class="small" style="margin-bottom:0">看「連續幾天」比看單一天重要；單日大買大賣可能只是調整。</p>
+ </div>
+</section>
+
+<section id="news">
+ <h2 class="h2">我的自選股，有什麼新消息？</h2>
+ <div class="btns"><button id="addW">把目前這支加入自選</button></div>
+ <div id="wList" style="margin-top:14px"></div>
+ <p class="small">「上次查看」只記在這台手機的瀏覽器裡。重大訊息是公司依法公告的消息，比一般新聞可靠。</p>
+</section>
+
+<div class="ai" id="aiBox">
+ <h3>看不懂或想查最新數字？問 Claude</h3>
+ <p class="small">按第一個按鈕複製提問，再按第二個打開 Claude，貼上送出即可。</p>
+ <div class="btns"><button id="copyQ">① 複製提問</button><a href="https://claude.ai/new" target="_blank" rel="noopener"><button class="ghost" tabindex="-1">② 打開 Claude</button></a></div>
+ <div class="out" id="aiOut"></div>
+</div>
+</main>
+
+<script>
+{
+const S=[["2330","台積電"],["2317","鴻海"],["2454","聯發科"],["2308","台達電"],["2382","廣達"],["2412","中華電"],["2881","富邦金"],["2882","國泰金"],["2891","中信金"],["2892","第一金"],["2603","長榮"],["3711","日月光投控"],["0050","元大台灣50"],["0056","元大高股息"],["00878","國泰永續高股息"],["006208","富邦台50"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+$("codes").innerHTML=S.map(([c,n])=>`<option value="${c} ${n}">`).join('');
+let cur=store.get("cur",{code:"2330",name:"台積電"});
+function parse(v){v=v.trim();const m=v.match(/^(\d{4,6}[A-Z]?)/i);if(m){const f=S.find(s=>s[0]===m[1]);return{code:m[1].toUpperCase(),name:f?f[1]:v.replace(m[1],"").trim()}}const f=S.find(s=>s[1]===v||s[1].includes(v));return f&&v?{code:f[0],name:f[1]}:null}
+function lk(h,t,s){return `<a href="${h}" target="_blank" rel="noopener">${esc(t)}<span>${esc(s)}</span></a>`}
+function renderStock(){
+ const c=encodeURIComponent(cur.code),q=encodeURIComponent(cur.code+" "+cur.name);
+ $("nowName").textContent=`目前：${cur.code} ${cur.name}`;
+ const y=`https://tw.stock.yahoo.com/quote/${c}.TW`;
+ $("hLinks").innerHTML=[lk(y,"股價總覽","看現在股價"),lk(y+"/eps","每股盈餘 EPS","把近四季加總"),lk(y+"/revenue","每月營收","看「年增率」"),lk(y+"/dividend","股利政策","看現金股利"),lk("https://mops.twse.com.tw/mops/#/web/home","公開資訊觀測站","官方財報，最完整")].join('');
+ $("mLinks").innerHTML=[lk(y+"/institutional-trading","三大法人買賣超","外資、投信、自營商每天進出"),lk(y+"/major-holders","大戶持股","主要股東與大戶比例"),lk("https://www.tdcc.com.tw/portal/zh/smWeb/qryStock","集保股權分散表（官方）",`輸入 ${cur.code} 查每週大戶比例`),lk("https://www.twse.com.tw/zh/trading/foreign/t86.html","證交所三大法人（官方）","全市場個股一覽")].join('');
+}
+function setCur(p){if(!p)return;cur=p;store.set("cur",cur);renderStock()}
+$("code").addEventListener("change",e=>{setCur(parse(e.target.value));e.target.value=""});
+$("code").addEventListener("keydown",e=>{if(e.key==="Enter"){setCur(parse(e.target.value));e.target.value=""}});
+
+/* tabs */
+const ids=["budget","health","money","news"];
+function route(){const h=location.hash.slice(1),t=ids.includes(h)?h:store.get("tab","budget");store.set("tab",t);
+ ids.forEach(i=>$(i).classList.toggle("on",i===t));document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.hash==="#"+t))}
+addEventListener("hashchange",route);
+
+/* budget */
+const n=id=>parseFloat($(id).value)||0, f=x=>Math.round(x).toLocaleString("zh-TW");
+function budget(){
+ const cash=n("cash"),cap=n("cap")/100,p=n("price"),stop=n("stop")/100,d=n("disc")||1,tax=parseFloat($("kind").value);
+ if(p<=0){$("bShares").textContent="—";return}
+ const limit=cash*cap,fee=x=>Math.max(x*0.001425*d,1);
+ let sh=Math.floor(limit/(p*(1+0.001425*d)));
+ while(sh>0&&sh*p+fee(sh*p)>limit)sh--;
+ const lots=Math.floor(sh/1000),odd=sh%1000,cost=sh*p,bf=fee(cost);
+ const sellP=p*(1-stop),sellV=sh*sellP,loss=cost+bf-(sellV-fee(sellV)-sellV*tax);
+ $("bShares").textContent=sh?`${f(sh)} 股`:"買不起";
+ $("bRows").innerHTML=[["等於",lots?`${lots} 張 ＋ ${odd} 股零股`:`${odd} 股零股（不到 1 張）`],["買進金額",f(cost)+" 元"],["買進手續費",f(bf)+" 元"],["認賠賣出價",sellP.toFixed(2)+" 元"],["跌到停損最多賠",f(loss)+" 元"],["佔總資金",(cash?loss/cash*100:0).toFixed(1)+"%"]].map(([a,b])=>`<div class="row"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
+ const pct=cash?loss/cash*100:0;
+ $("bVerdict").innerHTML=pct<=2?`<span class="light g"></span>風險在可控範圍（單筆最多賠總資金 2% 以內）`:pct<=5?`<span class="light y"></span>稍高：考慮少買一點或把停損設近一點`:`<span class="light r"></span>太高：一次可能賠掉超過 5% 的本金，建議調降`;
+}
+["cash","cap","price","stop","disc","kind"].forEach(i=>$(i).addEventListener("input",budget));
+
+/* health */
+function health(){
+ const v=id=>$(id).value===""?null:parseFloat($(id).value);
+ const eps=v("eps"),hp=v("hp"),rev=v("rev"),debt=v("debt"),dv=v("div"),out=[];
+ if(eps!==null)out.push(eps>0?["g","有賺錢",`近四季每股賺 ${eps} 元`]:["r","在虧錢","EPS 是負的，新手先避開"]);
+ if(eps>0&&hp){const pe=hp/eps;out.push(pe<15?["g","價格便宜",`本益比 ${pe.toFixed(1)}：約 ${pe.toFixed(0)} 年賺回股價`]:pe<=25?["y","價格普通",`本益比 ${pe.toFixed(1)}`]:["r","價格偏貴",`本益比 ${pe.toFixed(1)}，市場期待很高，跌起來也快`])}
+ if(rev!==null)out.push(rev>=0?["g","生意變好",`營收年增 ${rev}%`]:rev>-10?["y","生意略退",`營收年減 ${-rev}%`]:["r","生意明顯變差",`營收年減 ${-rev}%`]);
+ if(debt!==null)out.push(debt<50?["g","借錢不多",`負債比 ${debt}%`]:debt<=70?["y","借錢偏多",`負債比 ${debt}%`]:["r","借錢很多",`負債比 ${debt}%（金融股例外）`]);
+ if(dv!==null&&hp){const yl=dv/hp*100;out.push(yl>=5?["g","配息高",`殖利率 ${yl.toFixed(1)}%`]:yl>=3?["y","配息普通",`殖利率 ${yl.toFixed(1)}%`]:["r","配息少",`殖利率 ${yl.toFixed(1)}%（成長股常見）`])}
+ $("hOut").innerHTML=out.length?`<h3 style="margin-bottom:6px">${esc(cur.code+" "+cur.name)} 體檢結果</h3>`+out.map(([c,t,s])=>`<div class="row"><span><span class="light ${c}"></span>${t}</span><b style="font-family:inherit;white-space:normal;text-align:right">${esc(s)}</b></div>`).join('')+`<p class="small" style="margin-bottom:0">綠 ${out.filter(o=>o[0]=="g").length}・黃 ${out.filter(o=>o[0]=="y").length}・紅 ${out.filter(o=>o[0]=="r").length}</p>`:`<p class="small">填入數字後，這裡會出現燈號與白話說明。</p>`;
+}
+["eps","hp","rev","debt","div"].forEach(i=>$(i).addEventListener("input",health));
+
+/* watchlist */
+let W=store.get("watch",[{code:"2330",name:"台積電",seen:0},{code:"0050",name:"元大台灣50",seen:0}]);
+function ago(t){if(!t)return"還沒看過";const d=(Date.now()-t)/864e5;return d<1/24?"剛剛":d<1?`${Math.floor(d*24)} 小時前`:`${Math.floor(d)} 天前`}
+function watch(){
+ $("wList").innerHTML=W.map((w,i)=>{const c=encodeURIComponent(w.code),q=encodeURIComponent(`${w.code} ${w.name}`);
+ return `<div class="result" style="margin-bottom:12px"><div class="row" style="border:0;padding-top:0"><h3>${esc(w.code+" "+w.name)}</h3><span class="small">上次查看：${ago(w.seen)}</span></div>
+ <div class="links" style="margin:0">${lk(`https://tw.stock.yahoo.com/quote/${c}.TW/news`,"個股新聞","Yahoo 股市整理")}${lk(`https://news.google.com/search?q=${q}%20when%3A7d&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`,"近 7 天新聞","Google 新聞")}${lk("https://mops.twse.com.tw/mops/#/web/home","重大訊息（官方）","觀測站首頁 → 重大訊息")}</div>
+ <div class="btns"><button class="ghost" data-seen="${i}">標記已看完</button><button class="ghost" data-del="${i}">移除</button></div></div>`}).join('')||`<p>還沒有自選股，先在上方輸入代號再按「加入自選」。</p>`;
+}
+$("wList").addEventListener("click",e=>{const s=e.target.dataset.seen,d=e.target.dataset.del,a=e.target.closest("a");
+ if(s!==undefined)W[s].seen=Date.now();if(d!==undefined)W.splice(d,1);
+ if(a){const card=[...$("wList").children].indexOf(a.closest(".result"));if(card>=0)W[card].seen=Date.now()}
+ if(s!==undefined||d!==undefined||a){store.set("watch",W);watch()}});
+$("addW").addEventListener("click",()=>{if(!W.some(w=>w.code===cur.code)){W.push({...cur,seen:0});store.set("watch",W);watch()}});
+
+/* AI */
+const ask=`請用白話繁體中文、給股票新手聽的方式，上網查 ${"{S}"} 最新的：1. 近四季 EPS 與本益比 2. 最近一個月營收年增率 3. 三大法人近 5 日買賣超 4. 近一週重大訊息。每項用綠黃紅燈號標示並一句話解釋，最後提醒這不是投資建議。`;
+$("copyQ").addEventListener("click",async e=>{try{await navigator.clipboard.writeText(ask.replace("{S}",cur.code+" "+cur.name));e.target.textContent="已複製！按 ② 打開 Claude 貼上"}catch(x){$("aiOut").style.display="block";$("aiOut").textContent=ask.replace("{S}",cur.code+" "+cur.name)}});
+renderStock();route();budget();health();watch();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
