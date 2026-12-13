@@ -1,0 +1,16 @@
+{
+  "url": "https://api.github.com/repos/dragon3560578/enemy-quiz-web/pages",
+  "status": "built",
+  "cname": null,
+  "custom_404": false,
+  "html_url": "https://dragon3560578.github.io/enemy-quiz-web/",
+  "build_type": "legacy",
+  "source": {
+    "branch": "gh-pages",
+    "path": "/"
+  },
+  "public": true,
+  "protected_domain_state": null,
+  "pending_domain_unverified_at": null,
+  "https_enforced": true
+}
